@@ -27,6 +27,15 @@ public class ConnectionFactory {
      * caso ainda não existam no banco SQLite.
      */
     public static void criarTabelas() {
+        try (Connection conn = getConnection()) {
+            criarTabelas(conn);
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro crítico ao inicializar banco de dados: " + e.getMessage(), e);
+        }
+    }
+
+    // Versão que recebe a conexão, usada também nos testes (ex.: banco em memória)
+    public static void criarTabelas(Connection conn) throws SQLException {
         String sqlConta = """
             create table if not exists conta(
                 id_conta integer primary key,
@@ -154,7 +163,7 @@ public class ConnectionFactory {
             join desenvolvedora d on j.id_desenvolvedora = d.id_desenvolvedora;
             """;
 
-        try (Connection conn = getConnection(); Statement stmt = conn.createStatement()) {
+        try (Statement stmt = conn.createStatement()) {
             stmt.execute(sqlConta);
             stmt.execute(sqlAmizade);
             stmt.execute(sqlDesenvolvedora);
@@ -166,8 +175,6 @@ public class ConnectionFactory {
             stmt.execute(sqlBiblioteca);
             stmt.execute(sqlAvaliacao);
             stmt.execute(sqlViewBibliotecaDetalhada);
-        } catch (SQLException e) {
-            throw new RuntimeException("Erro crítico ao inicializar banco de dados: " + e.getMessage(), e);
         }
     }
 

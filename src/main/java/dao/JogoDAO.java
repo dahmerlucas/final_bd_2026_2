@@ -10,6 +10,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
+import model.FiltroLoja;
 import model.Jogo;
 import model.JogoLoja;
 
@@ -61,8 +62,35 @@ public class JogoDAO {
         return jogos;
     }
 
-    //todos os jogos, com desenvolvedora, gêneros, resumo das avaliações e se a conta já possui
-    public List<JogoLoja> listarLoja(int id_conta) {
+    //jogos que atendem ao filtro, com desenvolvedora, gêneros, resumo das avaliações e se a conta já possui
+    public List<JogoLoja> listarLoja(int id_conta, FiltroLoja filtro) {
+        //só entram no where os filtros preenchidos; os valores vão sempre como parâmetros
+        List<String> condicoes = new ArrayList<>();
+        List<Object> parametros = new ArrayList<>();
+        parametros.add(id_conta);
+        if (filtro.preco_minimo() != null) {
+            condicoes.add("j.preco >= ?");
+            parametros.add(filtro.preco_minimo().doubleValue());
+        }
+        if (filtro.preco_maximo() != null) {
+            condicoes.add("j.preco <= ?");
+            parametros.add(filtro.preco_maximo().doubleValue());
+        }
+        if (filtro.genero() != null) {
+            condicoes.add("exists (select 1 from jogo_genero jg where jg.id_jogo = j.id_jogo and jg.id_genero = ?)");
+            parametros.add(filtro.genero().getIdGenero());
+        }
+        if (filtro.desenvolvedora() != null) {
+            condicoes.add("j.id_desenvolvedora = ?");
+            parametros.add(filtro.desenvolvedora().getIdDesenvolvedora());
+        }
+        if (filtro.nota_minima() != null) {
+            //mesma média arredondada que a loja mostra; jogos sem avaliação ficam de fora
+            condicoes.add("(select round(avg(a.nota), 1) from avaliacao a where a.id_jogo = j.id_jogo) >= ?");
+            parametros.add(filtro.nota_minima().doubleValue());
+        }
+        String where = condicoes.isEmpty() ? "" : "where " + String.join(" and ", condicoes) + "\n";
+
         String sql = """
             select j.id_jogo, j.titulo, d.nomed as desenvolvedora, j.preco,
                    (select group_concat(g.nomeg, ', ' order by g.nomeg)
@@ -75,11 +103,12 @@ public class JogoDAO {
                             where b.id_jogo = j.id_jogo and b.id_conta = ?) as possui
             from jogo j
             join desenvolvedora d on d.id_desenvolvedora = j.id_desenvolvedora
-            order by j.titulo
-            """;
+            """ + where + "order by j.titulo";
         List<JogoLoja> jogos = new ArrayList<>();
         try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
-            stmt.setInt(1, id_conta);
+            for (int i = 0; i < parametros.size(); i++) {
+                stmt.setObject(i + 1, parametros.get(i));
+            }
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
                     BigDecimal nota_media = rs.getBigDecimal("nota_media");

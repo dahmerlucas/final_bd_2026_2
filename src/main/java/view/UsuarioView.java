@@ -3,6 +3,7 @@ package view;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
@@ -10,6 +11,9 @@ import controller.UsuarioController;
 import model.AvaliacaoDetalhada;
 import model.BibliotecaDetalhada;
 import model.Conta;
+import model.Desenvolvedora;
+import model.FiltroLoja;
+import model.Genero;
 import model.Jogo;
 import model.JogoLoja;
 
@@ -220,9 +224,17 @@ public class UsuarioView {
     }
 
     private void visualizarLoja() {
+        FiltroLoja filtro = FiltroLoja.NENHUM;
         while (true) {
             System.out.println("\n--- Loja ---");
-            for (JogoLoja jogo : controller.loja()) {
+            if (!filtro.equals(FiltroLoja.NENHUM)) {
+                System.out.println("Filtros: " + descrever(filtro));
+            }
+            List<JogoLoja> jogos = controller.loja(filtro);
+            if (jogos.isEmpty()) {
+                System.out.println("Nenhum jogo encontrado.");
+            }
+            for (JogoLoja jogo : jogos) {
                 System.out.printf("%3d | %-25s | %-12s | %-20s | %-10s | %s%s%n",
                         jogo.id_jogo(), jogo.titulo(), jogo.desenvolvedora(),
                         jogo.generos() == null ? "-" : jogo.generos(), preco(jogo.preco()),
@@ -230,6 +242,11 @@ public class UsuarioView {
             }
             System.out.println("\n1. Ver avaliações de um jogo");
             System.out.println("2. Ver jogos recomendados com base nos meus amigos");
+            System.out.println("3. Filtrar por preço");
+            System.out.println("4. Filtrar por gênero");
+            System.out.println("5. Filtrar por desenvolvedora");
+            System.out.println("6. Filtrar por avaliação");
+            System.out.println("7. Limpar filtros");
             System.out.println("0. Voltar");
             System.out.print("Escolha uma opção: ");
             try {
@@ -239,6 +256,11 @@ public class UsuarioView {
                         controller.exibirRecomendacoes();
                         voltarParaLoja();
                     }
+                    case 3 -> filtro = filtrarPorPreco(filtro);
+                    case 4 -> filtro = filtrarPorGenero(filtro);
+                    case 5 -> filtro = filtrarPorDesenvolvedora(filtro);
+                    case 6 -> filtro = filtrarPorAvaliacao(filtro);
+                    case 7 -> filtro = FiltroLoja.NENHUM;
                     case 0 -> {
                         return;
                     }
@@ -249,6 +271,63 @@ public class UsuarioView {
                 System.out.println(e.getMessage());
             }
         }
+    }
+
+    private FiltroLoja filtrarPorPreco(FiltroLoja filtro) {
+        System.out.print("Preço mínimo em R$ (ENTER para não limitar): ");
+        BigDecimal minimo = lerValorOpcional();
+        System.out.print("Preço máximo em R$ (ENTER para não limitar): ");
+        BigDecimal maximo = lerValorOpcional();
+        return validado(filtro.comPreco(minimo, maximo));
+    }
+
+    private FiltroLoja filtrarPorGenero(FiltroLoja filtro) {
+        for (Genero genero : controller.generos()) {
+            System.out.printf("%3d | %s%n", genero.getIdGenero(), genero.getNomeg());
+        }
+        System.out.print("ID do gênero (0 para todos): ");
+        int id_genero = lerInt();
+        return filtro.comGenero(id_genero == 0 ? null : controller.genero(id_genero));
+    }
+
+    private FiltroLoja filtrarPorDesenvolvedora(FiltroLoja filtro) {
+        for (Desenvolvedora desenvolvedora : controller.desenvolvedoras()) {
+            System.out.printf("%3d | %s%n", desenvolvedora.getIdDesenvolvedora(), desenvolvedora.getNomed());
+        }
+        System.out.print("ID da desenvolvedora (0 para todas): ");
+        int id_desenvolvedora = lerInt();
+        return filtro.comDesenvolvedora(id_desenvolvedora == 0 ? null : controller.desenvolvedora(id_desenvolvedora));
+    }
+
+    private FiltroLoja filtrarPorAvaliacao(FiltroLoja filtro) {
+        System.out.print("Nota média mínima, de 1 a 5 (ENTER para não limitar): ");
+        return validado(filtro.comNotaMinima(lerValorOpcional()));
+    }
+
+    //lança exceção se o filtro for inválido, e aí o filtro anterior continua valendo
+    private FiltroLoja validado(FiltroLoja filtro) {
+        controller.loja(filtro);
+        return filtro;
+    }
+
+    private String descrever(FiltroLoja filtro) {
+        List<String> partes = new ArrayList<>();
+        if (filtro.preco_minimo() != null) {
+            partes.add("a partir de " + reais(filtro.preco_minimo()));
+        }
+        if (filtro.preco_maximo() != null) {
+            partes.add("até " + reais(filtro.preco_maximo()));
+        }
+        if (filtro.genero() != null) {
+            partes.add("gênero " + filtro.genero().getNomeg());
+        }
+        if (filtro.desenvolvedora() != null) {
+            partes.add("desenvolvedora " + filtro.desenvolvedora().getNomed());
+        }
+        if (filtro.nota_minima() != null) {
+            partes.add("nota mínima " + filtro.nota_minima().toPlainString().replace(".", ","));
+        }
+        return String.join(" | ", partes);
     }
 
     private void voltarParaLoja() {
@@ -326,10 +405,23 @@ public class UsuarioView {
         }
     }
 
+    //ENTER retorna null
+    private BigDecimal lerValorOpcional() {
+        return lerValor(true);
+    }
+
     private BigDecimal lerValor() {
+        return lerValor(false);
+    }
+
+    private BigDecimal lerValor(boolean opcional) {
         while (true) {
+            String linha = scanner.nextLine().trim();
+            if (opcional && linha.isEmpty()) {
+                return null;
+            }
             try {
-                return new BigDecimal(scanner.nextLine().trim().replace(",", "."));
+                return new BigDecimal(linha.replace(",", "."));
             } catch (NumberFormatException e) {
                 System.out.print("Entrada inválida! Digite um valor numérico: ");
             }

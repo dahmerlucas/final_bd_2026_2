@@ -8,12 +8,17 @@ import dao.AmizadeDAO;
 import dao.AvaliacaoDAO;
 import dao.BibliotecaDAO;
 import dao.ContaDAO;
+import dao.DesenvolvedoraDAO;
+import dao.GeneroDAO;
 import dao.JogoDAO;
 import dao.SteamDAO;
 import model.Avaliacao;
 import model.AvaliacaoDetalhada;
 import model.BibliotecaDetalhada;
 import model.Conta;
+import model.Desenvolvedora;
+import model.FiltroLoja;
+import model.Genero;
 import model.Jogo;
 import model.JogoLoja;
 import service.AmizadeService;
@@ -44,7 +49,8 @@ public class UsuarioController {
         this.bibliotecaService = new BibliotecaService(bibliotecaDAO);
         this.compraService = new CompraService(conexao);
         this.avaliacaoService = new AvaliacaoService(avaliacaoDAO, bibliotecaDAO);
-        this.lojaService = new LojaService(new JogoDAO(conexao), avaliacaoDAO);
+        this.lojaService = new LojaService(new JogoDAO(conexao), avaliacaoDAO, new GeneroDAO(conexao),
+                new DesenvolvedoraDAO(conexao));
     }
 
     public void login(String email, String senha) {
@@ -92,8 +98,24 @@ public class UsuarioController {
         return contaService.adicionarSaldo(idLogado(), valor);
     }
 
-    public List<JogoLoja> loja() {
-        return lojaService.listar(idLogado());
+    public List<JogoLoja> loja(FiltroLoja filtro) {
+        return lojaService.listar(idLogado(), filtro);
+    }
+
+    public List<Genero> generos() {
+        return lojaService.listarGeneros();
+    }
+
+    public Genero genero(int id_genero) {
+        return lojaService.buscarGenero(id_genero);
+    }
+
+    public List<Desenvolvedora> desenvolvedoras() {
+        return lojaService.listarDesenvolvedoras();
+    }
+
+    public Desenvolvedora desenvolvedora(int id_desenvolvedora) {
+        return lojaService.buscarDesenvolvedora(id_desenvolvedora);
     }
 
     public Jogo jogo(int id_jogo) {

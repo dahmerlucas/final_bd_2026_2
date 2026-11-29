@@ -23,6 +23,7 @@ dao\SteamDAO.class
 dao\GeneroDAO.class
 dao\DesenvolvedoraDAO.class
 model\BibliotecaDetalhada.class
+model\FiltroLoja.class
 model\Pedido.class
 service\LojaService.class
 model\Desenvolvedora.class

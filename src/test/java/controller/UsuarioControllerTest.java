@@ -343,7 +343,7 @@ class UsuarioControllerTest {
     // loja
 
     private JogoLoja naLoja(Jogo jogo) {
-        return controller.loja().stream().filter(j -> j.id_jogo() == jogo.getIdJogo()).findFirst().orElseThrow();
+        return controller.loja(FiltroLoja.NENHUM).stream().filter(j -> j.id_jogo() == jogo.getIdJogo()).findFirst().orElseThrow();
     }
 
     private void darGeneros(Jogo jogo, String... nomes) {
@@ -358,7 +358,7 @@ class UsuarioControllerTest {
     void lojaMostraTodosOsJogosInclusiveOsPossuidos() {
         controller.comprar(portal.getIdJogo());
         assertEquals(List.of("Counter-Strike 2", "Cyberpunk 2077", "Portal 2"),
-                controller.loja().stream().map(JogoLoja::titulo).toList());
+                titulos(FiltroLoja.NENHUM));
         assertTrue(naLoja(portal).possui());
         assertFalse(naLoja(counter).possui());
         controller.login("bruno@email.com", "senha");
@@ -406,6 +406,106 @@ class UsuarioControllerTest {
                 controller.avaliacoes(portal.getIdJogo()));
         assertTrue(controller.avaliacoes(counter.getIdJogo()).isEmpty());
         assertRejeita("Jogo não encontrado.", () -> controller.avaliacoes(999));
+    }
+
+    // filtros da loja
+
+    private List<String> titulos(FiltroLoja filtro) {
+        return controller.loja(filtro).stream().map(JogoLoja::titulo).toList();
+    }
+
+    private BigDecimal valor(String texto) {
+        return texto == null ? null : new BigDecimal(texto);
+    }
+
+    private List<String> titulosPorPreco(String minimo, String maximo) {
+        return titulos(FiltroLoja.NENHUM.comPreco(valor(minimo), valor(maximo)));
+    }
+
+    private void avaliarCounter(int... notas) {
+        List<String> nomes = List.of("ana", "bruno", "carla");
+        for (int i = 0; i < notas.length; i++) {
+            controller.login(nomes.get(i) + "@email.com", "senha");
+            controller.comprar(counter.getIdJogo());
+            controller.avaliar(counter.getIdJogo(), notas[i], null);
+        }
+    }
+
+    @Test
+    void filtroPorPrecoIncluiOsLimites() {
+        assertEquals(List.of("Counter-Strike 2", "Portal 2"), titulosPorPreco(null, "19.99"));
+        assertEquals(List.of("Counter-Strike 2"), titulosPorPreco(null, "19.98"));
+        assertEquals(List.of("Counter-Strike 2"), titulosPorPreco(null, "0"));
+        assertEquals(List.of("Cyberpunk 2077", "Portal 2"), titulosPorPreco("19.99", null));
+        assertEquals(List.of("Cyberpunk 2077"), titulosPorPreco("20", "199.90"));
+        assertEquals(List.of("Portal 2"), titulosPorPreco("19.99", "19.99"));
+        assertTrue(titulosPorPreco("500", null).isEmpty());
+    }
+
+    @Test
+    void filtroPorGeneroMostraTodosOsGenerosDoJogo() {
+        darGeneros(portal, "Puzzle", "Aventura");
+        darGeneros(counter, "FPS");
+        Genero puzzle = controller.generos().stream().filter(g -> g.getNomeg().equals("Puzzle")).findFirst().orElseThrow();
+
+        List<JogoLoja> jogos = controller.loja(FiltroLoja.NENHUM.comGenero(puzzle));
+        assertEquals(1, jogos.size());
+        assertEquals("Aventura, Puzzle", jogos.get(0).generos());
+        assertRejeita("Gênero não encontrado.", () -> controller.genero(999));
+    }
+
+    @Test
+    void filtroPorDesenvolvedora() {
+        Desenvolvedora aquiris = new Desenvolvedora("Aquiris", "Brasil");
+        new DesenvolvedoraDAO(conexao).inserir(aquiris);
+        assertTrue(titulos(FiltroLoja.NENHUM.comDesenvolvedora(aquiris)).isEmpty());
+        jogo(aquiris, "Horizon Chase", "37.99");
+
+        assertEquals(List.of("Horizon Chase"), titulos(FiltroLoja.NENHUM.comDesenvolvedora(aquiris)));
+        assertEquals(List.of("Aquiris", "Valve"), controller.desenvolvedoras().stream().map(Desenvolvedora::getNomed).toList());
+        assertRejeita("Desenvolvedora não encontrada.", () -> controller.desenvolvedora(999));
+    }
+
+    @Test
+    void filtroPorAvaliacaoUsaAMediaMostradaNaLoja() {
+        avaliarCounter(5, 4, 4); //média 4,333..., mostrada como 4,3
+        for (String nota : List.of("1", "4", "4.3")) {
+            assertEquals(List.of("Counter-Strike 2"), titulos(FiltroLoja.NENHUM.comNotaMinima(valor(nota))), nota);
+        }
+        assertTrue(titulos(FiltroLoja.NENHUM.comNotaMinima(valor("4.4"))).isEmpty());
+        assertTrue(titulos(FiltroLoja.NENHUM.comNotaMinima(valor("5"))).isEmpty());
+    }
+
+    @Test
+    void filtrosPodemSerCombinados() {
+        darGeneros(portal, "Puzzle");
+        Genero puzzle = controller.generos().get(0);
+        Desenvolvedora valve = controller.desenvolvedoras().get(0);
+        avaliarCounter(5);
+        controller.login("ana@email.com", "senha");
+        controller.comprar(portal.getIdJogo());
+        controller.avaliar(portal.getIdJogo(), 3, null);
+
+        FiltroLoja filtro = FiltroLoja.NENHUM.comPreco(null, valor("20")).comGenero(puzzle).comDesenvolvedora(valve)
+                .comNotaMinima(valor("3"));
+        assertEquals(List.of("Portal 2"), titulos(filtro));
+        assertEquals(List.of("Counter-Strike 2", "Portal 2"), titulos(filtro.comGenero(null)));
+        assertTrue(titulos(filtro.comNotaMinima(valor("4"))).isEmpty());
+        assertTrue(titulos(filtro.comPreco(valor("20"), null)).isEmpty());
+        //"na sua biblioteca" continua valendo para a conta logada
+        assertTrue(controller.loja(filtro).get(0).possui());
+        controller.login("bruno@email.com", "senha");
+        assertFalse(controller.loja(filtro).get(0).possui());
+    }
+
+    @Test
+    void filtroRejeitaValoresInvalidos() {
+        assertRejeita("O preço não pode ser negativo.", () -> titulosPorPreco("-1", null));
+        assertRejeita("O preço não pode ser negativo.", () -> titulosPorPreco(null, "-0.01"));
+        assertRejeita("O preço mínimo não pode ser maior que o máximo.", () -> titulosPorPreco("20", "19.99"));
+        for (String nota : List.of("0", "0.9", "5.1")) {
+            assertRejeita("A nota mínima deve ser de 1 a 5.", () -> titulos(FiltroLoja.NENHUM.comNotaMinima(valor(nota))));
+        }
     }
 
     // avaliação

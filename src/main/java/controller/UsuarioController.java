@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.sql.Connection;
 import java.util.List;
 
+import dao.AmizadeDAO;
 import dao.AvaliacaoDAO;
 import dao.BibliotecaDAO;
 import dao.ContaDAO;
@@ -39,7 +40,7 @@ public class UsuarioController {
         BibliotecaDAO bibliotecaDAO = new BibliotecaDAO(conexao);
         AvaliacaoDAO avaliacaoDAO = new AvaliacaoDAO(conexao);
         this.contaService = new ContaService(contaDAO);
-        this.amizadeService = new AmizadeService(contaDAO);
+        this.amizadeService = new AmizadeService(contaDAO, new AmizadeDAO(conexao));
         this.bibliotecaService = new BibliotecaService(bibliotecaDAO);
         this.compraService = new CompraService(conexao);
         this.avaliacaoService = new AvaliacaoService(avaliacaoDAO, bibliotecaDAO);
@@ -61,6 +62,26 @@ public class UsuarioController {
 
     public List<Conta> amigos() {
         return amizadeService.listarAmigos(idLogado());
+    }
+
+    public Conta enviarPedidoAmizade(String email) {
+        return amizadeService.enviarPedido(idLogado(), email);
+    }
+
+    public List<Conta> pedidosRecebidos() {
+        return amizadeService.listarPedidosRecebidos(idLogado());
+    }
+
+    public void aceitarPedido(int id_solicitante) {
+        amizadeService.aceitarPedido(idLogado(), id_solicitante);
+    }
+
+    public void recusarPedido(int id_solicitante) {
+        amizadeService.recusarPedido(idLogado(), id_solicitante);
+    }
+
+    public void desfazerAmizade(int id_amigo) {
+        amizadeService.desfazer(idLogado(), id_amigo);
     }
 
     public List<BibliotecaDetalhada> biblioteca() {

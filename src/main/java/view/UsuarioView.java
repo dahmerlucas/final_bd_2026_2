@@ -38,7 +38,7 @@ public class UsuarioView {
             try {
                 switch (opcao) {
                     case 1 -> exibirPerfil();
-                    case 2 -> exibirAmigos();
+                    case 2 -> visualizarAmigos();
                     case 3 -> exibirBiblioteca(controller.biblioteca());
                     case 4 -> adicionarSaldo();
                     case 5 -> visualizarLoja();
@@ -95,15 +95,111 @@ public class UsuarioView {
         System.out.println("Saldo:      " + reais(conta.getSaldo()));
     }
 
-    private void exibirAmigos() {
-        List<Conta> amigos = controller.amigos();
-        System.out.println("\n--- Meus amigos ---");
+    private void visualizarAmigos() {
+        while (true) {
+            List<Conta> amigos = controller.amigos();
+            System.out.println("\n--- Meus amigos ---");
+            if (amigos.isEmpty()) {
+                System.out.println("Você ainda não tem amigos adicionados.");
+            }
+            for (Conta amigo : amigos) {
+                System.out.printf("%3d | %-20s | %s%n", amigo.getIDConta(), amigo.getUsername(), amigo.getPais());
+            }
+            System.out.println("\n1. Enviar pedido de amizade");
+            System.out.println("2. Desfazer amizade");
+            System.out.println("3. Pedidos recebidos (" + controller.pedidosRecebidos().size() + ")");
+            System.out.println("0. Voltar");
+            System.out.print("Escolha uma opção: ");
+            try {
+                switch (lerInt()) {
+                    case 1 -> enviarPedidoAmizade();
+                    case 2 -> desfazerAmizade(amigos);
+                    case 3 -> visualizarPedidos();
+                    case 0 -> {
+                        return;
+                    }
+                    default -> System.out.println("Opção inválida!");
+                }
+            } catch (IllegalArgumentException e) {
+                //continua na lista de amigos
+                System.out.println(e.getMessage());
+            }
+        }
+    }
+
+    private void enviarPedidoAmizade() {
+        System.out.print("Email da conta (ENTER para voltar): ");
+        String email = scanner.nextLine().trim();
+        if (email.isEmpty()) {
+            return;
+        }
+        Conta destinatario = controller.enviarPedidoAmizade(email);
+        System.out.println("Pedido de amizade enviado para " + destinatario.getUsername() + "!");
+    }
+
+    private void visualizarPedidos() {
+        while (true) {
+            List<Conta> pedidos = controller.pedidosRecebidos();
+            System.out.println("\n--- Pedidos de amizade recebidos ---");
+            if (pedidos.isEmpty()) {
+                System.out.println("Você não tem pedidos pendentes.");
+                return;
+            }
+            for (Conta solicitante : pedidos) {
+                System.out.printf("%3d | %-20s | %s%n", solicitante.getIDConta(), solicitante.getUsername(), solicitante.getPais());
+            }
+            System.out.println("\n1. Aceitar pedido");
+            System.out.println("2. Recusar pedido");
+            System.out.println("0. Voltar");
+            System.out.print("Escolha uma opção: ");
+            try {
+                switch (lerInt()) {
+                    case 1 -> responderPedido(true);
+                    case 2 -> responderPedido(false);
+                    case 0 -> {
+                        return;
+                    }
+                    default -> System.out.println("Opção inválida!");
+                }
+            } catch (IllegalArgumentException e) {
+                //continua nos pedidos
+                System.out.println(e.getMessage());
+            }
+        }
+    }
+
+    private void responderPedido(boolean aceitar) {
+        System.out.print("ID da conta que enviou o pedido (0 para voltar): ");
+        int id_solicitante = lerInt();
+        if (id_solicitante == 0) {
+            return;
+        }
+        if (aceitar) {
+            controller.aceitarPedido(id_solicitante);
+            System.out.println("Pedido aceito! Vocês agora são amigos.");
+        } else {
+            controller.recusarPedido(id_solicitante);
+            System.out.println("Pedido recusado.");
+        }
+    }
+
+    private void desfazerAmizade(List<Conta> amigos) {
         if (amigos.isEmpty()) {
-            System.out.println("Você ainda não tem amigos adicionados.");
+            System.out.println("Não há amizades para desfazer.");
+            return;
         }
-        for (Conta amigo : amigos) {
-            System.out.printf("%-20s | %s%n", amigo.getUsername(), amigo.getPais());
+        System.out.print("ID do amigo (0 para voltar): ");
+        int id_amigo = lerInt();
+        if (id_amigo == 0) {
+            return;
         }
+        System.out.print("Tem certeza que deseja desfazer essa amizade? (s/n): ");
+        if (!scanner.nextLine().trim().equalsIgnoreCase("s")) {
+            System.out.println("Nada foi alterado.");
+            return;
+        }
+        controller.desfazerAmizade(id_amigo);
+        System.out.println("Amizade desfeita.");
     }
 
     private void exibirBiblioteca(List<BibliotecaDetalhada> itens) {

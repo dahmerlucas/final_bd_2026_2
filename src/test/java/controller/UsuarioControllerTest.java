@@ -117,6 +117,151 @@ class UsuarioControllerTest {
         assertEquals(List.of("bruno", "carla"), controller.amigos().stream().map(Conta::getUsername).toList());
     }
 
+    private StatusAmizade status(Conta solicitante, Conta destinatario) {
+        Amizade amizade = new AmizadeDAO(conexao).buscar(solicitante.getIDConta(), destinatario.getIDConta());
+        return amizade == null ? null : amizade.getStatus();
+    }
+
+    private void amizade(Conta solicitante, Conta destinatario, StatusAmizade status) {
+        new AmizadeDAO(conexao).inserir(new Amizade(solicitante.getIDConta(), destinatario.getIDConta(), status));
+    }
+
+    @Test
+    void pedidoDeAmizadeFicaPendente() {
+        assertEquals("bruno", controller.enviarPedidoAmizade("bruno@email.com").getUsername());
+        assertEquals(StatusAmizade.PENDENTE, status(ana, bruno));
+        assertNull(status(bruno, ana));
+        assertTrue(controller.amigos().isEmpty());
+    }
+
+    @Test
+    void pedidoDeAmizadeRejeitaContaInexistenteESiMesmo() {
+        assertRejeita("Conta não encontrada.", () -> controller.enviarPedidoAmizade("ninguem@email.com"));
+        assertRejeita("Você não pode enviar um pedido de amizade para si mesmo.", () -> controller.enviarPedidoAmizade("ana@email.com"));
+        assertNull(status(ana, ana));
+    }
+
+    @Test
+    void pedidoDeAmizadeRejeitaRepetidos() {
+        controller.enviarPedidoAmizade("bruno@email.com");
+        assertRejeita("Você já enviou um pedido para essa conta.", () -> controller.enviarPedidoAmizade("bruno@email.com"));
+
+        controller.login("bruno@email.com", "senha");
+        assertRejeita("Essa conta já enviou um pedido para você.", () -> controller.enviarPedidoAmizade("ana@email.com"));
+        assertNull(status(bruno, ana));
+    }
+
+    @Test
+    void pedidoDeAmizadeRejeitaQuemJaEAmigoNosDoisSentidos() {
+        amizade(ana, bruno, StatusAmizade.ACEITA);
+        amizade(carla, ana, StatusAmizade.ACEITA);
+        assertRejeita("Vocês já são amigos.", () -> controller.enviarPedidoAmizade("bruno@email.com"));
+        assertRejeita("Vocês já são amigos.", () -> controller.enviarPedidoAmizade("carla@email.com"));
+        assertNull(status(ana, carla));
+    }
+
+    @Test
+    void pedidoRecusadoPodeSerReenviadoPorQualquerLado() {
+        amizade(ana, bruno, StatusAmizade.RECUSADA);
+        controller.enviarPedidoAmizade("bruno@email.com");
+        assertEquals(StatusAmizade.PENDENTE, status(ana, bruno));
+
+        amizade(carla, ana, StatusAmizade.RECUSADA);
+        controller.enviarPedidoAmizade("carla@email.com");
+        assertEquals(StatusAmizade.PENDENTE, status(ana, carla));
+        assertEquals(StatusAmizade.RECUSADA, status(carla, ana));
+    }
+
+    @Test
+    void desfazerAmizadeValeParaOsDoisLados() {
+        amizade(ana, bruno, StatusAmizade.ACEITA);
+        amizade(carla, ana, StatusAmizade.ACEITA);
+        amizade(bruno, carla, StatusAmizade.ACEITA);
+
+        controller.desfazerAmizade(carla.getIDConta()); //pedido recebido pela ana
+        assertEquals(List.of("bruno"), controller.amigos().stream().map(Conta::getUsername).toList());
+        controller.desfazerAmizade(bruno.getIDConta()); //pedido enviado pela ana
+        assertTrue(controller.amigos().isEmpty());
+
+        //a amizade entre os outros dois continua
+        controller.login("bruno@email.com", "senha");
+        assertEquals(List.of("carla"), controller.amigos().stream().map(Conta::getUsername).toList());
+    }
+
+    @Test
+    void desfazerAmizadeRemoveOsDoisRegistrosSeHouver() {
+        amizade(ana, bruno, StatusAmizade.ACEITA);
+        amizade(bruno, ana, StatusAmizade.ACEITA);
+        controller.desfazerAmizade(bruno.getIDConta());
+        assertNull(status(ana, bruno));
+        assertNull(status(bruno, ana));
+        controller.enviarPedidoAmizade("bruno@email.com"); //dá para pedir de novo
+        assertEquals(StatusAmizade.PENDENTE, status(ana, bruno));
+    }
+
+    @Test
+    void desfazerAmizadeNaoMexeEmPedidosNaoAceitos() {
+        amizade(ana, bruno, StatusAmizade.PENDENTE);
+        amizade(carla, ana, StatusAmizade.RECUSADA);
+        String mensagem = "Essa conta não está na sua lista de amigos.";
+        assertRejeita(mensagem, () -> controller.desfazerAmizade(bruno.getIDConta()));
+        assertRejeita(mensagem, () -> controller.desfazerAmizade(carla.getIDConta()));
+        assertRejeita(mensagem, () -> controller.desfazerAmizade(ana.getIDConta()));
+        assertRejeita(mensagem, () -> controller.desfazerAmizade(999));
+        assertEquals(StatusAmizade.PENDENTE, status(ana, bruno));
+        assertEquals(StatusAmizade.RECUSADA, status(carla, ana));
+    }
+
+    @Test
+    void pedidosRecebidosSaoSoOsPendentesEnviadosParaAConta() {
+        Conta diego = conta("diego", "0");
+        Conta eva = conta("eva", "0");
+        amizade(carla, ana, StatusAmizade.PENDENTE);
+        amizade(bruno, ana, StatusAmizade.PENDENTE);
+        amizade(ana, diego, StatusAmizade.PENDENTE); //enviado, não recebido
+        amizade(eva, ana, StatusAmizade.RECUSADA);
+        amizade(bruno, carla, StatusAmizade.PENDENTE); //de outra conta
+
+        assertEquals(List.of("bruno", "carla"), controller.pedidosRecebidos().stream().map(Conta::getUsername).toList());
+    }
+
+    @Test
+    void aceitarPedidoCriaAmizadeParaOsDoisLados() {
+        controller.enviarPedidoAmizade("bruno@email.com");
+        controller.login("bruno@email.com", "senha");
+        controller.aceitarPedido(ana.getIDConta());
+
+        assertEquals(StatusAmizade.ACEITA, status(ana, bruno));
+        assertTrue(controller.pedidosRecebidos().isEmpty());
+        assertEquals(List.of("ana"), controller.amigos().stream().map(Conta::getUsername).toList());
+        controller.login("ana@email.com", "senha");
+        assertEquals(List.of("bruno"), controller.amigos().stream().map(Conta::getUsername).toList());
+    }
+
+    @Test
+    void recusarPedidoNaoCriaAmizade() {
+        amizade(bruno, ana, StatusAmizade.PENDENTE);
+        controller.recusarPedido(bruno.getIDConta());
+        assertEquals(StatusAmizade.RECUSADA, status(bruno, ana));
+        assertTrue(controller.pedidosRecebidos().isEmpty());
+        assertTrue(controller.amigos().isEmpty());
+    }
+
+    @Test
+    void soODestinatarioRespondeEApenasPedidosPendentes() {
+        String mensagem = "Não há pedido pendente dessa conta.";
+        controller.enviarPedidoAmizade("bruno@email.com");
+        //quem enviou não pode aceitar o próprio pedido
+        assertRejeita(mensagem, () -> controller.aceitarPedido(bruno.getIDConta()));
+        assertRejeita(mensagem, () -> controller.aceitarPedido(ana.getIDConta()));
+        assertRejeita(mensagem, () -> controller.aceitarPedido(999));
+        assertEquals(StatusAmizade.PENDENTE, status(ana, bruno));
+
+        amizade(carla, ana, StatusAmizade.ACEITA);
+        assertRejeita(mensagem, () -> controller.recusarPedido(carla.getIDConta()));
+        assertEquals(StatusAmizade.ACEITA, status(carla, ana));
+    }
+
     // saldo
 
     @Test

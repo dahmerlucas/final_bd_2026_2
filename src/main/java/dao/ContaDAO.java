@@ -94,6 +94,24 @@ public class ContaDAO {
         return amigos;
     }
 
+    //contas que enviaram um pedido de amizade ainda pendente para a conta
+    public List<Conta> listarSolicitantesPendentes(int id_conta) {
+        String sql = "select c.* from amizade a join conta c on c.id_conta = a.id_solicitante "
+                + "where a.id_destinatario = ? and a.status = 'pendente' order by c.username";
+        List<Conta> solicitantes = new ArrayList<>();
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+            stmt.setInt(1, id_conta);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    solicitantes.add(montar(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao listar pedidos de amizade da conta.", e);
+        }
+        return solicitantes;
+    }
+
     //retorna false se a conta não existir
     public boolean atualizar(Conta conta) {
         String sql = "update conta set username = ?, email = ?, senha = ?, data_nascimento = ?, pais = ?, saldo = ? where id_conta = ?";

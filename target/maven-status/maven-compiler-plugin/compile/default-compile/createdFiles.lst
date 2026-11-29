@@ -1,5 +1,6 @@
 model\Amizade.class
 model\Desenvolvedora.class
+model\StatusAmizade.class
 model\ItemPedido.class
 model\JogoGenero.class
 model\Biblioteca.class

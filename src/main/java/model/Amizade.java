@@ -10,10 +10,18 @@ public class Amizade {
     public Amizade() {
     }
 
+    //para criação de um novo pedido de amizade, por padrão é pendente
     public Amizade(int id_solicitante, int id_destinatario) {
         this.id_solicitante = id_solicitante;
         this.id_destinatario = id_destinatario;
         this.status = StatusAmizade.PENDENTE;
+    }
+
+    //para instanciar uma amizade que já existe e tem status diferente de pendente
+    public Amizade(int id_solicitante, int id_destinatario, StatusAmizade status) {
+        this.id_solicitante = id_solicitante;
+        this.id_destinatario = id_destinatario;
+        this.status = status;
     }
 
     public int getIdSolicitante() {

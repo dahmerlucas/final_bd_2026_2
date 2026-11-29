@@ -630,4 +630,101 @@ public class SteamDAO {
             System.out.println("Total de registros: " + linhas);
         }
     }
+
+        public void verPerfil(int idConta) {
+        String sqlConta = """
+                select id_conta, username, email, pais, saldo
+                from conta
+                where id_conta = ?
+                """;
+        String sqlBiblioteca = """
+                select id_jogo, titulo, desenvolvedora, horas_jogadas,
+                    coalesce(ultima_sessao, 'Nunca jogado') as ultima_sessao
+                from biblioteca_detalhada
+                where id_conta = ?
+                order by horas_jogadas desc, titulo asc
+                """;
+
+        try (Connection conn = ConnectionFactory.getConnection()) {
+            System.out.println("\n--- Dados da Conta ---");
+            try (PreparedStatement ps = conn.prepareStatement(sqlConta)) {
+                ps.setInt(1, idConta);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        System.out.println("Conta não encontrada.");
+                        return;
+                    }
+                    imprimirResultSet(rs);
+                }
+            }
+
+            System.out.println("\n--- Biblioteca da Conta ---");
+            try (PreparedStatement ps = conn.prepareStatement(sqlBiblioteca)) {
+                ps.setInt(1, idConta);
+                try (ResultSet rs = ps.executeQuery()) {
+                    imprimirResultSet(rs);
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao carregar perfil: " + e.getMessage());
+        }
+    }
+
+    public void listarAmigos(int idConta) {
+        String sql = """
+                select c.id_conta, c.username, c.pais
+                from amizade a
+                join conta c
+                on c.id_conta = case
+                                    when a.id_solicitante = ? then a.id_destinatario
+                                    else a.id_solicitante
+                                end
+                where a.status = 'aceita'
+                and (a.id_solicitante = ? or a.id_destinatario = ?)
+                order by c.username asc
+                """;
+
+        System.out.println("\n--- Lista de Amigos ---");
+        try (Connection conn = ConnectionFactory.getConnection();
+            PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setInt(1, idConta);
+            pstmt.setInt(2, idConta);
+            pstmt.setInt(3, idConta);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                imprimirResultSet(rs);
+            }
+        } catch (SQLException e) {
+            System.err.println("Erro ao listar amigos: " + e.getMessage());
+        }
+    }
+
+    public void listarJogosComEstrelas() {
+        String sql = """
+                select j.id_jogo,
+                    j.titulo,
+                    d.nomed as desenvolvedora,
+                    j.preco,
+                    coalesce(round(avg(a.nota), 2), 0.0) as media_estrelas,
+                    count(a.nota) as total_avaliacoes
+                from jogo j
+                join desenvolvedora d on d.id_desenvolvedora = j.id_desenvolvedora
+                left join avaliacao a on a.id_jogo = j.id_jogo
+                group by j.id_jogo, j.titulo, d.nomed, j.preco
+                order by j.id_jogo asc
+                """;
+
+        System.out.println("\n--- Lista de Jogos (Estrelas 1-5) ---");
+        try (Connection conn = ConnectionFactory.getConnection();
+            Statement stmt = conn.createStatement();
+            ResultSet rs = stmt.executeQuery(sql)) {
+
+            imprimirResultSet(rs);
+        } catch (SQLException e) {
+            System.err.println("Erro ao listar jogos com estrelas: " + e.getMessage());
+        }
+    }
+
+    
 }

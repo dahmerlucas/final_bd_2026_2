@@ -23,6 +23,15 @@ public class ConnectionFactory {
     //comandos de DDL definidos na etapa 1 do trabalho
     //esse método deve ser chamado na inicialização do programa
     public static void criarTabelas() {
+        try (Connection conn = getConnection()) {
+            criarTabelas(conn);
+        } catch (SQLException e) {
+            System.err.println("Erro crítico ao inicializar banco de dados: " + e.getMessage());
+        }
+    }
+
+    //versão que recebe a conexão, usada também nos testes (banco em memória)
+    public static void criarTabelas(Connection conn) throws SQLException {
         String sqlConta = """
             create table if not exists conta(
                 id_conta integer primary key,
@@ -134,7 +143,7 @@ public class ConnectionFactory {
         """;
 
         //injeta as strings acima como comandos no servidor SQLite
-        try (Connection conn = getConnection(); Statement stmt = conn.createStatement()) {
+        try (Statement stmt = conn.createStatement()) {
 
             stmt.execute(sqlConta);
             stmt.execute(sqlAmizade);
@@ -147,8 +156,6 @@ public class ConnectionFactory {
             stmt.execute(sqlBiblioteca);
             stmt.execute(sqlAvaliacao);
 
-        } catch (SQLException e) {
-            System.err.println("Erro crítico ao inicializar banco de dados: " + e.getMessage());
         }
     }
 

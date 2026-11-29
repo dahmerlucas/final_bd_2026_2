@@ -11,7 +11,7 @@ public class Conta {
     private String senha;
     private LocalDate data_nascimento; //Nos DAOs, grave com setString(i, data.toString()) e leia com LocalDate.parse(rs.getString(...)).
     private String pais;
-    private BigDecimal saldo;
+    private BigDecimal saldo = BigDecimal.ZERO;
 
     public Conta() {
 

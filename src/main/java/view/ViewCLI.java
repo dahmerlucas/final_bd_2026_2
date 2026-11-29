@@ -38,26 +38,6 @@ public class ViewCLI {
     }
 
     public void iniciar() {
-        int escolha;
-        do {
-            System.out.println("\n=== Sistema Steam - FBD 2026/2 ===");
-            System.out.println("1. Ver tudo do app (Modo Completo / Técnico)");
-            System.out.println("2. Entrar como um usuário");
-            System.out.println("0. Voltar");
-            System.out.print("Escolha uma opção: ");
-
-            escolha = lerInt();
-
-            switch (escolha) {
-                case 1 -> tratamentoMenuCompleto();
-                case 2 -> tratamentoModoUsuario();
-                case 0 -> System.out.println("Saindo do modo administrador...");
-                default -> System.out.println("Opção inválida!");
-            }
-        } while (escolha != 0);
-    }
-
-    private void tratamentoMenuCompleto() {
         int opcao;
         do {
             exibirMenuPrincipal();
@@ -67,71 +47,14 @@ public class ViewCLI {
                 case 1 -> tratamentoConsultasSemParametro();
                 case 2 -> tratamentoConsultasComParametro();
                 case 3 -> tratamentoOperacoesEIntegridade();
-                case 0 -> System.out.println("Voltando ao início...");
+                case 0 -> System.out.println("Saindo do modo administrador...");
                 default -> System.out.println("Opção inválida!");
             }
         } while (opcao != 0);
-    }
-
-    private void tratamentoModoUsuario() {
-        dao.listarContas();
-        System.out.print("Digite o ID da conta para entrar (0 para voltar): ");
-        int idConta = lerInt();
-        if (idConta == 0) {
-            return;
-        }
-
-        System.out.print("Digite o username da conta (ex: ana, bruno, carla): ");
-        String username = scanner.nextLine().trim();
-
-        int opcao;
-        do {
-            exibirMenuUsuario(username, idConta);
-            opcao = lerInt();
-
-            switch (opcao) {
-                case 1 -> dao.verPerfil(idConta);
-                case 2 -> dao.listarAmigos(idConta);
-                case 3 -> dao.buscarRecomendacoesPorUsuario(username);
-                case 4 -> dao.buscarHistoricoAtividadesUsuario(username);
-                case 6 -> {
-                    dao.listarJogosComEstrelas();
-                    System.out.print("Digite o ID do jogo que deseja comprar: ");
-                    int idJogo = lerInt();
-                    dao.comprarJogo(idConta, idJogo);
-                }
-                case 7 -> dao.listarJogosComEstrelas();
-                case 8 -> {
-                    dao.listarJogosComEstrelas();
-                    System.out.print("Digite o ID do jogo que deseja avaliar: ");
-                    int idJogo = lerInt();
-                    System.out.print("Digite a nota (1 a 5): ");
-                    int nota = lerInt();
-                    System.out.print("Comentário (opcional, ENTER para pular): ");
-                    String comentario = scanner.nextLine();
-                    dao.avaliarJogo(idConta, idJogo, nota, comentario);
-                }
-                case 0 -> System.out.println("Saindo da conta '" + username + "'...");
-                default -> System.out.println("Opção inválida!");
-            }
-        } while (opcao != 0);
-    }
-
-    private void exibirMenuUsuario(String username, int idConta) {
-        System.out.println("\n=== Modo Usuário: " + username + " (ID: " + idConta + ") ===");
-        System.out.println("1 - Ver Perfil (ID, saldo e biblioteca)");
-        System.out.println("2 - Lista de amigos");
-        System.out.println("3 - Recomendações de amigos");
-        System.out.println("4 - Histórico de Atividade");
-        System.out.println("6 - Comprar jogo");
-        System.out.println("7 - Lista de Jogo (estrelas 1-5)");
-        System.out.println("8 - Avaliar Jogo");
-        System.out.println("0 - Sair da Conta");
-        System.out.print("Escolha uma opção: ");
     }
 
     private void exibirMenuPrincipal() {
-        System.out.println("\n=== Menu Completo - Sistema Steam ===");
+        System.out.println("\n=== Modo Administrador - Sistema Steam ===");
         System.out.println("1. Consultas sem parâmetro (Parte II - Statement)");
         System.out.println("2. Consultas com parâmetro (Parte III - PreparedStatement)");
         System.out.println("3. Operações na base e testes de integridade");
@@ -152,7 +75,7 @@ public class ViewCLI {
                     dao.executarConsultaSemParametro(i);
                 }
             } else if (opcao == 0) {
-                System.out.println("Voltando ao menu completo...");
+                System.out.println("Voltando ao menu do administrador...");
             } else {
                 System.out.println("Opção inválida!");
             }
@@ -207,7 +130,7 @@ public class ViewCLI {
                     double horasMin = lerDouble();
                     dao.buscarBibliotecaUsuarioComMinimoHoras(user, horasMin);
                 }
-                case 0 -> System.out.println("Voltando ao menu completo...");
+                case 0 -> System.out.println("Voltando ao menu do administrador...");
                 default -> System.out.println("Opção inválida!");
             }
         } while (opcao != 0);
@@ -266,7 +189,7 @@ public class ViewCLI {
                     ConnectionFactory.resetarBanco();
                     System.out.println("Banco de dados resetado com sucesso para os dados iniciais!");
                 }
-                case 0 -> System.out.println("Voltando ao menu completo...");
+                case 0 -> System.out.println("Voltando ao menu do administrador...");
                 default -> System.out.println("Opção inválida!");
             }
         } while (opcao != 0);

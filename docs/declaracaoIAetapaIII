@@ -1,2 +1,4 @@
 pom.xml usado para configuração do maven foi gerado com Claude Code.
 
+Decidimos utilizar a linguagem Java para implementação do sistema, seguindo a arquitetura MVC.
+A construção do programa foi feita de trás pra frente, começando pelos DAO, permitindo o instanciamento do banco de dados e

@@ -37,7 +37,11 @@ create table amizade(
 --modela na verdade um pedido de amizade, amizades existentes podem ser filtradas a partir de amizade.status == 'aceita'
 --se uma conta é deletada, amizades relacionadas a ela também são deletadas
 
-
+create table desenvolvedora(
+    id_desenvolvedora int not null primary key,
+    nomed varchar(50) not null unique,
+    pais varchar(50) not null
+);
 --simplificação da relação desenvolvedora/publicadora
 --jogos e desenvolvedoras não poderão ser deletadas, por isso não têm cascade
 

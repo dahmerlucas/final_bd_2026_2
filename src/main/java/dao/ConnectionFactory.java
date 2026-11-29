@@ -9,7 +9,7 @@ public class ConnectionFactory {
 
     private static final String URL = "jdbc:sqlite:sistema_steam.db";
 
-    private static Connection getConnection() {
+    public static Connection getConnection() {
         try {
             return DriverManager.getConnection(URL);
         } catch (SQLException e) {
@@ -19,10 +19,10 @@ public class ConnectionFactory {
 
     //comandos de DDL definidos na etapa 1 do trabalho
     //esse método deve ser chamado na inicialização do programa
-    private static void criarTabelas() {
+    public static void criarTabelas() {
         String sqlConta = """
             create table if not exists conta(
-                id_conta int primary key,
+                id_conta integer primary key,
                 username varchar(20) not null,
                 email varchar(40) not null unique,
                 senha varchar(20) not null,
@@ -35,8 +35,8 @@ public class ConnectionFactory {
 
         String sqlAmizade = """
             create table if not exists amizade(
-                id_solicitante int not null,
-                id_destinatario int not null,
+                id_solicitante integer not null,
+                id_destinatario integer not null,
                 status  varchar(10) not null default 'pendente',
                         check (status in ('pendente', 'aceita', 'recusada')),
                 check (id_solicitante != id_destinatario),
@@ -48,7 +48,7 @@ public class ConnectionFactory {
 
         String sqlDesenvolvedora = """
             create table if not exists desenvolvedora(
-                id_desenvolvedora int not null primary key,
+                id_desenvolvedora integer not null primary key,
                 nomed varchar(50) not null unique,
                 pais varchar(50) not null
             );
@@ -56,15 +56,15 @@ public class ConnectionFactory {
 
         String sqlGenero = """
             create table if not exists genero(
-                id_genero int primary key,
+                id_genero integer primary key,
                 nomeg varchar(30) not null unique
             );
         """;
 
         String sqlJogo = """
             create table if not exists jogo(
-                id_jogo int primary key,
-                id_desenvolvedora int not null,
+                id_jogo integer primary key,
+                id_desenvolvedora integer not null,
                 titulo varchar(50) not null unique,
                 preco decimal(10,2) not null
                         check (preco >= 0), 
@@ -74,8 +74,8 @@ public class ConnectionFactory {
 
         String sqlJogo_genero = """
             create table if not exists jogo_genero(
-                id_jogo int not null,
-                id_genero int not null,
+                id_jogo integer not null,
+                id_genero integer not null,
                 primary key (id_jogo, id_genero),
                 foreign key (id_jogo) references jogo(id_jogo) on delete cascade,
                 foreign key (id_genero) references genero(id_genero) on delete cascade
@@ -84,8 +84,8 @@ public class ConnectionFactory {
 
         String sqlPedido = """
             create table if not exists pedido(
-                id_pedido int primary key,
-                id_conta int not null,
+                id_pedido integer primary key,
+                id_conta integer not null,
                 data_pedido date not null,
                 foreign key (id_conta) references conta(id_conta) on delete cascade
             );
@@ -93,8 +93,8 @@ public class ConnectionFactory {
 
         String sqlItem_pedido = """
             create table if not exists item_pedido(
-                id_pedido int not null,
-                id_jogo int not null,
+                id_pedido integer not null,
+                id_jogo integer not null,
                 preco_pago decimal(10,2) not null
                         check (preco_pago >= 0),
                 primary key (id_pedido, id_jogo),
@@ -105,8 +105,8 @@ public class ConnectionFactory {
 
         String sqlBiblioteca = """
             create table if not exists biblioteca(
-                id_conta int not null,
-                id_jogo int not null,
+                id_conta integer not null,
+                id_jogo integer not null,
                 horas_jogadas decimal(10,2) not null default 0
                         check (horas_jogadas >= 0),
                 ultima_sessao date default null
@@ -119,9 +119,9 @@ public class ConnectionFactory {
 
         String sqlAvaliacao = """
             create table if not exists avaliacao(
-                id_jogo int not null,
-                id_conta int not null,
-                nota    int not null
+                id_jogo integer not null,
+                id_conta integer not null,
+                nota    integer not null
                         check (nota in (1, 2, 3, 4, 5)),
                 comentario varchar(255),
                 data_avaliacao date not null,

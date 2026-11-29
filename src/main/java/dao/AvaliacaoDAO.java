@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import model.Avaliacao;
+import model.AvaliacaoDetalhada;
 
 public class AvaliacaoDAO {
 
@@ -56,6 +57,29 @@ public class AvaliacaoDAO {
             }
         } catch (SQLException e) {
             throw new RuntimeException("Erro ao listar avaliações do jogo.", e);
+        }
+        return avaliacoes;
+    }
+
+    //como listarPorJogo, mas com o username de quem avaliou
+    public List<AvaliacaoDetalhada> listarDetalhadaPorJogo(int id_jogo) {
+        String sql = "select c.username, a.nota, a.comentario, a.data_avaliacao from avaliacao a "
+                + "join conta c on c.id_conta = a.id_conta "
+                + "where a.id_jogo = ? order by a.data_avaliacao desc, a.id_conta";
+        List<AvaliacaoDetalhada> avaliacoes = new ArrayList<>();
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+            stmt.setInt(1, id_jogo);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    avaliacoes.add(new AvaliacaoDetalhada(
+                            rs.getString("username"),
+                            rs.getInt("nota"),
+                            rs.getString("comentario"),
+                            LocalDate.parse(rs.getString("data_avaliacao"))));
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao listar avaliações detalhadas do jogo.", e);
         }
         return avaliacoes;
     }

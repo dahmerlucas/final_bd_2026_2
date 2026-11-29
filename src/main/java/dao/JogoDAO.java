@@ -1,5 +1,6 @@
 package dao;
 
+import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import model.Jogo;
+import model.JogoLoja;
 
 //jogos não podem ser deletados
 public class JogoDAO {
@@ -55,6 +57,63 @@ public class JogoDAO {
             }
         } catch (SQLException e) {
             throw new RuntimeException("Erro ao listar jogos.", e);
+        }
+        return jogos;
+    }
+
+    //todos os jogos, com desenvolvedora, gêneros, resumo das avaliações e se a conta já possui
+    public List<JogoLoja> listarLoja(int id_conta) {
+        String sql = """
+            select j.id_jogo, j.titulo, d.nomed as desenvolvedora, j.preco,
+                   (select group_concat(g.nomeg, ', ' order by g.nomeg)
+                      from jogo_genero jg
+                      join genero g on g.id_genero = jg.id_genero
+                     where jg.id_jogo = j.id_jogo) as generos,
+                   (select avg(a.nota) from avaliacao a where a.id_jogo = j.id_jogo) as nota_media,
+                   (select count(*) from avaliacao a where a.id_jogo = j.id_jogo) as total_avaliacoes,
+                   exists (select 1 from biblioteca b
+                            where b.id_jogo = j.id_jogo and b.id_conta = ?) as possui
+            from jogo j
+            join desenvolvedora d on d.id_desenvolvedora = j.id_desenvolvedora
+            order by j.titulo
+            """;
+        List<JogoLoja> jogos = new ArrayList<>();
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+            stmt.setInt(1, id_conta);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    BigDecimal nota_media = rs.getBigDecimal("nota_media");
+                    jogos.add(new JogoLoja(
+                            rs.getInt("id_jogo"),
+                            rs.getString("titulo"),
+                            rs.getString("desenvolvedora"),
+                            rs.getString("generos"),
+                            rs.getBigDecimal("preco").setScale(2, RoundingMode.HALF_UP),
+                            nota_media == null ? null : nota_media.setScale(1, RoundingMode.HALF_UP),
+                            rs.getInt("total_avaliacoes"),
+                            rs.getBoolean("possui")));
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao listar a loja.", e);
+        }
+        return jogos;
+    }
+
+    //jogos da loja que a conta ainda não tem na biblioteca
+    public List<Jogo> listarNaoPossuidos(int id_conta) {
+        String sql = "select j.* from jogo j where not exists "
+                + "(select 1 from biblioteca b where b.id_jogo = j.id_jogo and b.id_conta = ?) order by j.titulo";
+        List<Jogo> jogos = new ArrayList<>();
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+            stmt.setInt(1, id_conta);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    jogos.add(montar(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao listar jogos disponíveis para a conta.", e);
         }
         return jogos;
     }

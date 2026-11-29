@@ -9,8 +9,9 @@ public class ViewCLI {
     private final Scanner scanner;
     private final SteamDAO dao;
 
-    public ViewCLI() {
-        this.scanner = new Scanner(System.in);
+    //o scanner é compartilhado com o Main, por isso não é fechado aqui
+    public ViewCLI(Scanner scanner) {
+        this.scanner = scanner;
         this.dao = new SteamDAO();
     }
 
@@ -42,7 +43,7 @@ public class ViewCLI {
             System.out.println("\n=== Sistema Steam - FBD 2026/2 ===");
             System.out.println("1. Ver tudo do app (Modo Completo / Técnico)");
             System.out.println("2. Entrar como um usuário");
-            System.out.println("0. Sair");
+            System.out.println("0. Voltar");
             System.out.print("Escolha uma opção: ");
 
             escolha = lerInt();
@@ -50,12 +51,10 @@ public class ViewCLI {
             switch (escolha) {
                 case 1 -> tratamentoMenuCompleto();
                 case 2 -> tratamentoModoUsuario();
-                case 0 -> System.out.println("Encerrando o sistema Steam...");
+                case 0 -> System.out.println("Saindo do modo administrador...");
                 default -> System.out.println("Opção inválida!");
             }
         } while (escolha != 0);
-
-        scanner.close();
     }
 
     private void tratamentoMenuCompleto() {
@@ -165,7 +164,7 @@ public class ViewCLI {
         System.out.println("1. Popularidade de cada gênero (VISÃO + GROUP BY + LEFT JOIN)");
         System.out.println("2. Desenvolvedoras bem avaliadas (HAVING)");
         System.out.println("3. Faturamento da loja por país");
-        System.out.println("4. Recomendações de amigos para 'ana' (VISÃO + anti-join)");
+        System.out.println("4. Recomendações de jogos para 'ana', com base na lista de amigos (VISÃO + anti-join)");
         System.out.println("5. Jogadores dedicados (Subconsulta correlacionada)");
         System.out.println("6. Jogo mais caro de cada gênero (Subconsulta com MAX)");
         System.out.println("7. Colecionadores - todos os jogos de uma dev (EXCEPT)");
@@ -216,7 +215,7 @@ public class ViewCLI {
 
     private void exibirMenuConsultasComParametro() {
         System.out.println("\n=== Consultas Com Parâmetro (PreparedStatement) ===");
-        System.out.println("1. Buscar recomendações de amigos por username");
+        System.out.println("1. Buscar recomendações de jogos por username, com base na lista de amigos");
         System.out.println("2. Filtrar jogos da loja por gênero e preço máximo");
         System.out.println("3. Buscar histórico de atividades por username");
         System.out.println("4. Consultar biblioteca por username e mínimo de horas jogadas");

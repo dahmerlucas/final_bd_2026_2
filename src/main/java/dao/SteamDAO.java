@@ -62,7 +62,7 @@ public class SteamDAO {
                     """;
             }
             case 4 -> {
-                titulo = "4. Recomendações para a conta 'ana' (VISÃO + anti-join)";
+                titulo = "4. Recomendações de jogos para 'ana', com base na lista de amigos (VISÃO + anti-join)";
                 sql = """
                     select v.username as amigo,
                            v.titulo,
@@ -226,7 +226,7 @@ public class SteamDAO {
 
     /**
      * Consulta Parametrizada 1:
-     * Recomendações personalizadas de jogos de amigos para qualquer username informado.
+     * Recomendações de jogos, com base na lista de amigos, para qualquer username informado.
      */
     public void buscarRecomendacoesPorUsuario(String username) {
         String sql = """
@@ -249,7 +249,7 @@ public class SteamDAO {
             order by v.horas_jogadas desc
             """;
 
-        System.out.println("\n--- Recomendações de amigos para: " + username + " ---");
+        System.out.println("\n--- Recomendações de jogos (com base na lista de amigos) para: " + username + " ---");
         try (Connection conn = ConnectionFactory.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 

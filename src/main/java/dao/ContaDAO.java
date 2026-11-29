@@ -74,6 +74,26 @@ public class ContaDAO {
         return contas;
     }
 
+    //contas com amizade aceita, tanto se a conta enviou quanto se recebeu o pedido
+    public List<Conta> listarAmigos(int id_conta) {
+        String sql = "select distinct c.* from amizade a "
+                + "join conta c on c.id_conta = case when a.id_solicitante = ? then a.id_destinatario else a.id_solicitante end "
+                + "where a.status = 'aceita' and ? in (a.id_solicitante, a.id_destinatario) order by c.username";
+        List<Conta> amigos = new ArrayList<>();
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+            stmt.setInt(1, id_conta);
+            stmt.setInt(2, id_conta);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    amigos.add(montar(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao listar amigos da conta.", e);
+        }
+        return amigos;
+    }
+
     //retorna false se a conta não existir
     public boolean atualizar(Conta conta) {
         String sql = "update conta set username = ?, email = ?, senha = ?, data_nascimento = ?, pais = ?, saldo = ? where id_conta = ?";

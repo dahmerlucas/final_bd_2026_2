@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import model.Biblioteca;
+import model.BibliotecaDetalhada;
 
 public class BibliotecaDAO {
 
@@ -55,6 +56,29 @@ public class BibliotecaDAO {
             }
         } catch (SQLException e) {
             throw new RuntimeException("Erro ao listar biblioteca da conta.", e);
+        }
+        return itens;
+    }
+
+    //usa a visão biblioteca_detalhada
+    public List<BibliotecaDetalhada> listarDetalhada(int id_conta) {
+        String sql = "select * from biblioteca_detalhada where id_conta = ? order by titulo";
+        List<BibliotecaDetalhada> itens = new ArrayList<>();
+        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+            stmt.setInt(1, id_conta);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    String ultima_sessao = rs.getString("ultima_sessao");
+                    itens.add(new BibliotecaDetalhada(
+                            rs.getInt("id_jogo"),
+                            rs.getString("titulo"),
+                            rs.getString("desenvolvedora"),
+                            rs.getBigDecimal("horas_jogadas").setScale(2, RoundingMode.HALF_UP),
+                            ultima_sessao == null ? null : LocalDate.parse(ultima_sessao)));
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao listar biblioteca detalhada da conta.", e);
         }
         return itens;
     }

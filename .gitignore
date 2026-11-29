@@ -1,0 +1,30 @@
+# Build do Maven
+target/
+
+# Banco SQLite local (gerado ao executar o programa)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+nbproject/private/
+
+# Java
+*.class
+*.log
+hs_err_pid*
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporários do LibreOffice
+.~lock.*#

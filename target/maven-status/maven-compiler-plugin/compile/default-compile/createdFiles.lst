@@ -1,1 +1,4 @@
+view\ViewCLI.class
+app\Main.class
 dao\ConnectionFactory.class
+dao\SteamDAO.class
